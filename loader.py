@@ -62,6 +62,10 @@ def ask_for_key(msg: str) -> bool:
 
 
 def main() -> None:
+    import updater
+    updater.cleanup_old()                       # leftovers from the last in-place update
+    if "--update-now" in sys.argv:              # testing / scripted update
+        updater.update(lambda m: None)
     good, why = LC.check(LC.saved_key()) if LC.saved_key() else (False, "Enter your key to start.")
     if not good and not ask_for_key(why):
         sys.exit(0)

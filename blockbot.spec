@@ -20,7 +20,7 @@ datas += [(f, ".") for f in ("dragmap.json", "dragmaps.json", "calib_orange.json
 excl = ["IPython", "jedi", "matplotlib", "tkinter.test", "license"]
 
 a = Analysis(["loader.py"], pathex=["."], datas=datas, binaries=binaries,
-             hiddenimports=hidden + ["app", "screen_server", "setup_pc", "version"], excludes=excl)
+             hiddenimports=hidden + ["app", "screen_server", "setup_pc", "version", "updater"], excludes=excl)
 h = Analysis(["helper.py"], pathex=["."], datas=[], binaries=[],
              hiddenimports=hidden + ["screen_server"], excludes=excl)
 MERGE((a, "loader", "BlockBot"), (h, "helper", "BlockBotHelper"))

@@ -76,7 +76,7 @@ class App(ctk.CTk):
         self.status.pack(side="left")
         ctk.CTkLabel(top, text=f"v{version.VERSION}", text_color="gray60").pack(side="right")
         self.update_btn = ctk.CTkButton(right, text="", height=30, fg_color="#c47a12", hover_color="#a06410",
-                                        command=lambda: __import__("webbrowser").open(version.RELEASES))
+                                        command=self._do_update)
         self._update_anchor = top
         self.after(1500, lambda: threading.Thread(target=self._check_update, daemon=True).start())
         self.connect_btn = ctk.CTkButton(right, text="Connect iPhone", height=36, command=self.connect)
@@ -122,10 +122,34 @@ class App(ctk.CTk):
         v = version.newer_available()
         if v:
             def show():
-                self.update_btn.configure(text=f"⬆  Update available: v{v} (you have v{version.VERSION}) - click to download")
+                self.update_btn.configure(text=f"⬆  Update to v{v} (you have v{version.VERSION}) - click, it installs itself")
                 self.update_btn.pack(fill="x", padx=12, pady=(0, 6), after=self._update_anchor)
             self.after(0, show)
             self.log(f"update available: v{v} - press the orange button (you have v{version.VERSION})")
+
+    def _do_update(self) -> None:
+        import updater
+        import version
+        if not updater.can_update():
+            __import__("webbrowser").open(version.RELEASES)
+            return
+        self.update_btn.configure(state="disabled")
+        try:
+            self.stop()
+        except Exception:                        # noqa: BLE001
+            pass
+
+        def say(msg: str) -> None:
+            self.after(0, lambda: self.update_btn.configure(text=msg))
+
+        def work() -> None:
+            try:
+                updater.update(say)
+            except Exception as e:               # noqa: BLE001
+                self.log(f"update failed: {e}")
+                say("Update failed - click to try again")
+                self.after(0, lambda: self.update_btn.configure(state="normal"))
+        threading.Thread(target=work, daemon=True).start()
 
     def _setup(self) -> None:
         import setup_pc
