@@ -15,3 +15,5 @@ build_log.txt
 server_*.txt
 *.bak*
 __pycache__/
+build_test/
+build_log*.txt
