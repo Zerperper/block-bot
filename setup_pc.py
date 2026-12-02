@@ -42,21 +42,36 @@ def install_apple_devices(log: Callable) -> bool:
         log("✓ iPhone driver (Apple Devices) already installed")
         return True
     log("Downloading Apple Devices from the Microsoft Store (a few minutes)...")
+    winget_ok = False
     try:
         r = _run(["winget", "install", "--id", APPLE_DEVICES_ID, "--source", "msstore", "--silent",
                   "--accept-package-agreements", "--accept-source-agreements"], 1200)
+        winget_ok = r.returncode == 0
         out = (r.stdout + r.stderr).strip().splitlines()
-        if out:
+        if out and not winget_ok:
             log("  " + out[-1][:200])
     except (OSError, subprocess.TimeoutExpired) as e:
         log(f"  winget didn't work ({e.__class__.__name__})")
-    for _ in range(30):
+    if winget_ok:
+        for _ in range(30):                      # the driver service takes a moment to appear
+            if apple_driver_ok():
+                log("✓ iPhone driver installed")
+                return True
+            time.sleep(2)
+    # winget is blocked on some PCs (0x80070005 access denied): hand over to the Store app
+    log("→ Opening the Microsoft Store: click Get on Apple Devices. Waiting for it to install...")
+    try:
+        os.startfile(f"ms-windows-store://pdp/?ProductId={APPLE_DEVICES_ID}")
+    except OSError:
+        os.startfile(f"https://apps.microsoft.com/detail/{APPLE_DEVICES_ID}")
+    for i in range(200):                         # up to ~10 minutes
         if apple_driver_ok():
             log("✓ iPhone driver installed")
             return True
-        time.sleep(2)
-    log("✗ Couldn't install it automatically - opening the Store page: click Get, then press this button again")
-    os.startfile(f"ms-windows-store://pdp/?ProductId={APPLE_DEVICES_ID}")
+        if i and i % 20 == 0:
+            log("  still waiting for Apple Devices to finish installing...")
+        time.sleep(3)
+    log("✗ Apple Devices isn't installed yet - install it from the Store, then press this button again")
     return False
 
 
