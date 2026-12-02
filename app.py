@@ -28,7 +28,8 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         ctk.set_appearance_mode("dark")
-        self.title("Block Party bot")
+        import version
+        self.title(f"Block Bot v{version.VERSION}")
         self.geometry("1000x860")
         self.minsize(900, 700)
 
@@ -69,8 +70,15 @@ class App(ctk.CTk):
 
         right = ctk.CTkFrame(self)
         right.pack(side="left", fill="both", expand=True, padx=(0, 10), pady=10)
-        self.status = ctk.CTkLabel(right, text="Not connected", font=("Segoe UI", 15, "bold"), text_color="#e0a030")
-        self.status.pack(anchor="w", padx=12, pady=(12, 6))
+        top = ctk.CTkFrame(right, fg_color="transparent")
+        top.pack(fill="x", padx=12, pady=(12, 6))
+        self.status = ctk.CTkLabel(top, text="Not connected", font=("Segoe UI", 15, "bold"), text_color="#e0a030")
+        self.status.pack(side="left")
+        ctk.CTkLabel(top, text=f"v{version.VERSION}", text_color="gray60").pack(side="right")
+        self.update_btn = ctk.CTkButton(right, text="", height=30, fg_color="#c47a12", hover_color="#a06410",
+                                        command=lambda: __import__("webbrowser").open(version.RELEASES))
+        self._update_anchor = top
+        self.after(1500, lambda: threading.Thread(target=self._check_update, daemon=True).start())
         self.connect_btn = ctk.CTkButton(right, text="Connect iPhone", height=36, command=self.connect)
         self.connect_btn.pack(fill="x", padx=12, pady=4)
         ctk.CTkButton(right, text="⬇  Set up this PC (download everything)", height=30, fg_color="#1f6fbf",
@@ -108,6 +116,16 @@ class App(ctk.CTk):
     # ------------------------------------------------------------------
     def log(self, msg: str) -> None:
         self.logq.put(time.strftime("%H:%M:%S ") + msg)
+
+    def _check_update(self) -> None:
+        import version
+        v = version.newer_available()
+        if v:
+            def show():
+                self.update_btn.configure(text=f"⬆  Update available: v{v} (you have v{version.VERSION}) - click to download")
+                self.update_btn.pack(fill="x", padx=12, pady=(0, 6), after=self._update_anchor)
+            self.after(0, show)
+            self.log(f"update available: v{v} - press the orange button (you have v{version.VERSION})")
 
     def _setup(self) -> None:
         import setup_pc

@@ -13,12 +13,13 @@ def ask_for_key(msg: str) -> bool:
     ok = {"v": False}
     ctk.set_appearance_mode("dark")
     w = ctk.CTk()
-    w.title("Block Bot - activate")
+    import version
+    w.title(f"Block Bot v{version.VERSION} - activate")
     w.geometry("520x390")
     w.resizable(False, False)
     mid = LC.machine_id()
 
-    ctk.CTkLabel(w, text="Block Bot", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(18, 4))
+    ctk.CTkLabel(w, text=f"Block Bot  v{version.VERSION}", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(18, 4))
     ctk.CTkLabel(w, text="This PC's ID (send it to get a key):").pack()
     row = ctk.CTkFrame(w, fg_color="transparent")
     row.pack(pady=4)
