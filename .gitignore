@@ -1,0 +1,17 @@
+# signing key + issued keys: never leave this PC
+license/
+# builds
+build/
+dist/
+*.zip
+# runtime output / screenshots of the phone
+frames/
+dbg/
+debug/
+data/
+*.log
+app_log.txt
+build_log.txt
+server_*.txt
+*.bak*
+__pycache__/
