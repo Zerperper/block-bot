@@ -33,14 +33,45 @@ def _pmd3(*args: str, timeout: float = 60) -> subprocess.CompletedProcess:
 
 
 def apple_driver_ok() -> bool:
-    r = _run(["sc", "query", "Apple Mobile Device Service"], 20)
-    return r.returncode == 0
+    """The iPhone driver is running: Apple's device service answers on 127.0.0.1:27015
+    (the Store's Apple Devices and the older iTunes driver both serve it there)."""
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", 27015), timeout=2):
+            return True
+    except OSError:
+        pass
+    for svc in ("Apple Mobile Device Service", "AppleMobileDeviceService"):
+        r = _run(["sc", "query", svc], 20)
+        if r.returncode == 0 and "RUNNING" in r.stdout:
+            return True
+    return False
+
+
+def apple_devices_installed() -> bool:
+    r = _run(["powershell", "-NoProfile", "-Command",
+              "if (Get-AppxPackage *AppleDevices*) { 'yes' }"], 60)
+    return "yes" in r.stdout
 
 
 def install_apple_devices(log: Callable) -> bool:
     if apple_driver_ok():
         log("✓ iPhone driver (Apple Devices) already installed")
         return True
+    if apple_devices_installed():
+        # installed but its device service isn't answering yet: opening the app starts it
+        log("• Apple Devices is installed - starting it so the iPhone driver runs...")
+        _run(["powershell", "-NoProfile", "-Command",
+              "$p=Get-AppxPackage *AppleDevices* | Select-Object -First 1; "
+              "$id=(Get-AppxPackageManifest $p).Package.Applications.Application.Id | Select-Object -First 1; "
+              "Start-Process \"shell:AppsFolder\\$($p.PackageFamilyName)!$id\""], 60)
+        for _ in range(20):
+            if apple_driver_ok():
+                log("✓ iPhone driver running")
+                return True
+            time.sleep(3)
+        log("✗ Apple Devices is installed but its driver isn't running - restart the PC, then press this button again")
+        return False
     log("Downloading Apple Devices from the Microsoft Store (a few minutes)...")
     winget_ok = False
     try:
