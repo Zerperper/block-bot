@@ -144,6 +144,18 @@ def check_phone(log: Callable) -> bool:
         on = False
     if on:
         log("✓ Developer Mode is on")
+        log("Loading Apple's developer image onto the phone (first time downloads it)...")
+        try:
+            r = _pmd3("mounter", "auto-mount", timeout=300)
+            out = (r.stdout + r.stderr).lower()
+            if r.returncode == 0 or "already mounted" in out:
+                log("✓ Developer image on the phone")
+            else:
+                log("✗ Couldn't load the developer image: " + (r.stdout + r.stderr).strip().splitlines()[-1][:200])
+                return False
+        except (OSError, subprocess.TimeoutExpired, IndexError) as e:
+            log(f"✗ Couldn't load the developer image ({e.__class__.__name__}) - press the button again")
+            return False
         return True
     try:
         _pmd3("amfi", "reveal-developer-mode", timeout=30)

@@ -262,8 +262,33 @@ class Phone:
                     pass
             self.log("phone tunnel rebuilt")
 
+    def mount_ddi(self, udid: str = "") -> None:
+        """Screen mirroring needs Apple's Developer Disk Image on the phone (once per boot of the
+        phone); mount it if it isn't (downloads it the first time, needs Developer Mode on)."""
+        if getattr(self, "_ddi_ok", False):
+            return
+        exe = _pmd3_exe()
+        cmd = ([exe, "pmd3"] if FROZEN else [exe]) + ["mounter", "auto-mount"]
+        if udid:
+            cmd += ["--tunnel", udid]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300,
+                               creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+            out = (r.stdout + r.stderr).lower()
+            if "already mounted" in out or r.returncode == 0:
+                self._ddi_ok = True
+                if "already mounted" not in out:
+                    self.log("developer image mounted on the phone")
+            elif "developer mode" in out:
+                self.log("turn on Developer Mode on the iPhone: Settings > Privacy & Security > Developer Mode")
+            else:
+                self.log("couldn't mount the developer image: " + (r.stdout + r.stderr).strip().splitlines()[-1][:200])
+        except (OSError, subprocess.TimeoutExpired, IndexError) as e:
+            self.log(f"couldn't mount the developer image ({e.__class__.__name__})")
+
     def start_server(self, udid: str = "") -> None:
         """Video-only screen server over the admin tunnel (see screen_server.py)."""
+        self.mount_ddi(udid)
         here = os.path.dirname(os.path.abspath(__file__))
         exe = sys.executable
         if exe.lower().endswith("pythonw.exe"):          # the screen server gets no video under pythonw
