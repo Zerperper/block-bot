@@ -340,6 +340,11 @@ class Player:
             return False
         T.append(time.monotonic())
         plan = mv[3]
+        if self.debug_dir:
+            with open(os.path.join(self.debug_dir, "trays.jsonl"), "a") as f:
+                f.write(json.dumps({"t": time.time(), "board": bits, "dots": st.dots, "streak": self.streak,
+                                    "pieces": [p.cells for p in st.pieces], "plan": plan,
+                                    "value": mv[2], "moves": self.moves}) + "\n")
         board = bits
         t0 = time.monotonic()
         saved = (self.moves, self.lines, self.streak, self.sim_dots, self.best_streak)

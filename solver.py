@@ -131,7 +131,10 @@ POINTS = {"base": 10.0, "per_streak": 10.0, "combo": 0.0}   # refined from measu
 # Block Trail (10x10): any move that clears nothing ends the streak; 150 a line;
 # clearing 2+ lines in one move earns a combo bonus on top.
 RULES = {
-    "triumph": (3, {"base": 10.0, "per_streak": 10.0, "combo": 0.0}),
+    # safety/fit_spread: a real game died at 85 moves chasing a 31 streak with a scattered board.
+    # sim.py, 30 games x 80 trays: 14/30 survived without, 21/30 with safety 20 + fit_spread 4
+    # (lines 83 -> 100, best streak 66 -> 74); safety 3/8/50/120 and spread 0 were worse
+    "triumph": (3, {"base": 10.0, "per_streak": 10.0, "combo": 0.0, "safety": 20.0, "fit_spread": 4}),
     # measured from the score screen: 150 a line, 500 a combo, 350 a streak
     # (sim.py, 12 games x 80 trays: safety 250 + fit_spread 4 -> 12/12 survived vs 10/12,
     # combos 13.3 vs 4.5 a game, best streak 5.2 vs 3.7)

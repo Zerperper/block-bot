@@ -1,0 +1,1 @@
+safety  30.0: survived 15/30  moves 191  lines 92  combos 6.3  best streak 67.3  (137s)
