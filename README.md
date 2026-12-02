@@ -31,7 +31,7 @@ Run the bot on any PC without installing Python:
 
 1. Download `BlockBot.zip` from the latest GitHub release, unzip it anywhere and run `BlockBot.exe`.
 2. The first time, it shows this PC's ID. On the main PC run `Make Key.bat`, paste that ID, and copy the `BB1-...` key it prints into the loader. The key is saved in `%APPDATA%\BlockBot\license.key`, so it's only asked for once.
-3. Plug the iPhone in (the "Apple Devices" app from the Microsoft Store has to be installed). On first connect, Windows asks for admin twice: once for the phone tunnel, once for the firewall rule that lets the phone's video in.
+3. Press **⬇ Set up this PC (download everything)** (in the key window and in the bot window). It downloads the iPhone driver (Apple Devices, from the Microsoft Store), adds the firewall rule that lets the phone's video in, puts a "Block Bot" shortcut on the desktop, and checks the phone is plugged in, trusted and in Developer Mode, saying what to do if not. Windows asks for admin: click Yes. Then press Connect iPhone (one more admin prompt, for the phone tunnel).
 
 Keys are signed with `license\private_key.pem`, which only exists on the main PC and is never committed or bundled. Keep a backup of that folder: if it's lost, no new keys can be made and every PC needs a rebuilt exe and new keys. `keygen.py any 0` makes a key that works on every PC.
 

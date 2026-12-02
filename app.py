@@ -73,6 +73,8 @@ class App(ctk.CTk):
         self.status.pack(anchor="w", padx=12, pady=(12, 6))
         self.connect_btn = ctk.CTkButton(right, text="Connect iPhone", height=36, command=self.connect)
         self.connect_btn.pack(fill="x", padx=12, pady=4)
+        ctk.CTkButton(right, text="⬇  Set up this PC (download everything)", height=30, fg_color="#1f6fbf",
+                      command=self._setup).pack(fill="x", padx=12, pady=(0, 4))
 
         brow = ctk.CTkFrame(right, fg_color="transparent")
         brow.pack(fill="x", padx=12, pady=(14, 4))
@@ -106,6 +108,10 @@ class App(ctk.CTk):
     # ------------------------------------------------------------------
     def log(self, msg: str) -> None:
         self.logq.put(time.strftime("%H:%M:%S ") + msg)
+
+    def _setup(self) -> None:
+        import setup_pc
+        setup_pc.open_window(self)
 
     def connect(self) -> None:
         if self.phone is not None and self.phone.live():

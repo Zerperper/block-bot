@@ -14,7 +14,7 @@ def ask_for_key(msg: str) -> bool:
     ctk.set_appearance_mode("dark")
     w = ctk.CTk()
     w.title("Block Bot - activate")
-    w.geometry("520x330")
+    w.geometry("520x390")
     w.resizable(False, False)
     mid = LC.machine_id()
 
@@ -49,6 +49,12 @@ def ask_for_key(msg: str) -> bool:
         ok["v"] = True
         w.destroy()
     ctk.CTkButton(w, text="Activate", width=160, command=activate).pack(pady=6)
+
+    def setup():
+        import setup_pc
+        setup_pc.open_window(w)
+    ctk.CTkButton(w, text="⬇  Set up this PC (download everything)", width=300, fg_color="#1f6fbf",
+                  command=setup).pack(pady=(10, 6))
     ent_key.bind("<Return>", activate)
     w.mainloop()
     return ok["v"]
