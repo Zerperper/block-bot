@@ -61,11 +61,20 @@ async def main() -> None:
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    if a.udid:
-        rsd = await get_tunneld_device_by_udid(a.udid)
-    else:
-        devs = await get_tunneld_devices()
-        rsd = devs[0] if devs else None
+    rsd = None
+    for _ in range(20):   # the tunnel can be mid-rebuild for a few seconds: keep asking
+        try:
+            if a.udid:
+                rsd = await get_tunneld_device_by_udid(a.udid)
+            else:
+                devs = await get_tunneld_devices()
+                rsd = devs[0] if devs else None
+        except Exception as e:
+            logging.info("tunnel not ready yet (%s)", e)
+            rsd = None
+        if rsd is not None:
+            break
+        await asyncio.sleep(1)
     if rsd is None:
         raise SystemExit("no iPhone tunnel found - is `pymobiledevice3 remote tunneld` running as admin?")
     server = VideoOnlyScreenStreamServer(rsd, bind="127.0.0.1", http_port=a.port,

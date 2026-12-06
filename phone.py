@@ -33,6 +33,9 @@ FROZEN = getattr(sys, "frozen", False)          # running as the packaged BlockB
 HELPER = os.path.join(os.path.dirname(sys.executable), "BlockBotHelper.exe")
 
 
+_FW_OK = False
+
+
 def ensure_firewall(log=print, timeout: float = 60) -> None:
     """Packaged exe only: the phone's video comes back over the tunnel as inbound traffic, and
     Windows Firewall drops it for a program it hasn't seen. Add an allow rule for the helper once
@@ -42,11 +45,19 @@ def ensure_firewall(log=print, timeout: float = 60) -> None:
     name = "Block Bot helper - " + os.path.dirname(HELPER)
     flags = subprocess.CREATE_NO_WINDOW
 
+    global _FW_OK
+    if _FW_OK:
+        return
+
     def have() -> bool:
-        r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={name}"],
-                           capture_output=True, creationflags=flags)
+        # look the rule up by program path (netsh's name= lookup never matched this name, so the
+        # bot asked for admin and waited a minute on every connect)
+        ps = ("if (Get-NetFirewallApplicationFilter -Program '" + HELPER.replace("'", "''") +
+              "' -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }")
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, creationflags=flags)
         return r.returncode == 0
     if have():
+        _FW_OK = True
         return
     log("allowing the phone video through Windows Firewall - approve the admin prompt")
     import ctypes
@@ -57,7 +68,8 @@ def ensure_firewall(log=print, timeout: float = 60) -> None:
     t0 = time.monotonic()
     while not have() and time.monotonic() - t0 < timeout:
         time.sleep(1)
-    log("firewall rule added" if have() else "no firewall rule - the phone video may not come through")
+    _FW_OK = have()
+    log("firewall rule added" if _FW_OK else "no firewall rule - the phone video may not come through")
 
 
 def _pmd3_exe() -> str:
@@ -221,7 +233,7 @@ class Phone:
         except (OSError, http.client.HTTPException):
             return False
 
-    def ensure_tunnel(self, timeout: float = 40) -> str:
+    def ensure_tunnel(self, timeout: float = 90) -> str:
         """Start the admin tunnel if it isn't running (Windows asks for admin
         once) and return the phone's UDID."""
         udids = self.tunnel_udids()
@@ -238,13 +250,20 @@ class Phone:
             exe = os.path.realpath(_pmd3_exe())
             self.log("starting the admin tunnel - approve the Windows admin prompt")
             import ctypes
-            ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, ("pmd3 " if FROZEN else "") + "remote tunneld", None, 7)
+            ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, ("pmd3 " if FROZEN else "") + "remote tunneld --no-wifi --no-mobdev2 --no-usb", None, 7)  # cable only: a second (Wi-Fi/RSD) tunnel for the same phone replaced ours every ~30 s
             t0 = time.monotonic()
+            said = False
             while not udids and time.monotonic() - t0 < timeout:
                 time.sleep(1)
                 udids = self.tunnel_udids()
+                if not said and time.monotonic() - t0 > 20:
+                    said = True
+                    self.log("tunnel is running - waiting for the phone (keep it unlocked)" if self.tunneld_running()
+                             else "the admin tunnel hasn't started - did you click Yes on the admin prompt?")
         if not udids:
-            raise RuntimeError("no iPhone tunnel - is the phone plugged in, unlocked and trusted?")
+            if not self.tunneld_running():
+                raise RuntimeError("the admin tunnel didn't start - press Connect and click Yes on the Windows admin prompt")
+            raise RuntimeError("no iPhone tunnel - unplug the phone, plug it back in, unlock it, and press Connect again")
         self.log(f"tunnel ready for {udids[0]}")
         return udids[0]
 
@@ -288,6 +307,8 @@ class Phone:
 
     def start_server(self, udid: str = "") -> None:
         """Video-only screen server over the admin tunnel (see screen_server.py)."""
+        if udid:
+            self._udid = udid
         self.mount_ddi(udid)
         here = os.path.dirname(os.path.abspath(__file__))
         exe = sys.executable
@@ -393,10 +414,27 @@ class Phone:
     def _revive(self) -> None:
         """The screen server is gone (phone hiccup, crash): start a fresh one."""
         if not self.tunnel_udids() and self.tunneld_running():
-            if not getattr(self, "_said_unplugged", False):
-                self.log("phone unplugged - waiting for it to come back")
-                self._said_unplugged = True
-            return
+            # the tunnel dropped but the phone may still be on the cable: ask for a new
+            # tunnel right away instead of waiting a minute for tunneld to notice
+            udid = getattr(self, "_udid", "")
+            if udid:
+                self.log("phone link dropped - rebuilding it")
+                for path in (f"/cancel?udid={udid}", f"/start-tunnel?udid={udid}&connection_type=usbmux"):
+                    try:
+                        conn = http.client.HTTPConnection("127.0.0.1", 49151, timeout=30)
+                        conn.request("GET", path)
+                        conn.getresponse().read()
+                        conn.close()
+                    except (OSError, http.client.HTTPException):
+                        pass
+                t0 = time.monotonic()
+                while not self.tunnel_udids() and time.monotonic() - t0 < 15:
+                    time.sleep(0.5)
+            if not self.tunnel_udids():
+                if not getattr(self, "_said_unplugged", False):
+                    self.log("phone unplugged - waiting for it to come back")
+                    self._said_unplugged = True
+                return
         self._said_unplugged = False
         self.log("screen server is down - restarting it")
         try:

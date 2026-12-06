@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import urllib.request
 
-VERSION = "1.3"
+VERSION = "1.4"
 REPO = "Zerperper/block-bot"
 RELEASES = f"https://github.com/{REPO}/releases/latest"
 
